@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log Control Pro - Performance e Valores</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <header class="bg-slate-900 text-white p-4 sticky top-0 z-50 shadow-2xl">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <i class="bi bi-bar-chart-line-fill text-2xl text-blue-400"></i>
+                <h1 class="text-lg font-black tracking-tighter">LOG PERFORMANCE</h1>
+            </div>
+
+            <div class="flex flex-wrap gap-2 items-center bg-slate-800 p-2 rounded-xl">
+                <select id="filtroOpPrincipal" onchange="renderizar()" class="bg-slate-700 text-xs rounded p-1 outline-none border-none">
+                    <option value="Todos">Todas Operações</option>
+                    <option>Bombril</option><option>Citrosuco</option><option>Ambev</option>
+                    <option>Fugini</option><option>Cervejaria Petropolis</option>
+                    <option>Quimica Amparo</option><option>LDC</option>
+                </select>
+
+                <select id="filtroStatusPrincipal" onchange="renderizar()" class="bg-slate-700 text-xs rounded p-1 outline-none border-none">
+                    <option value="Todos">Todos Status</option>
+                    <option value="Pendente">Pendentes</option>
+                    <option value="Finalizado">Finalizados</option>
+                </select>
+
+                <input type="date" id="filtroDataInicio" onchange="renderizar()" class="bg-slate-700 text-[10px] rounded p-1 border-none">
+                <input type="date" id="filtroDataFim" onchange="renderizar()" class="bg-slate-700 text-[10px] rounded p-1 border-none">
+                
+                <button onclick="exportarExcel()" class="bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-[10px] font-bold uppercase transition">
+                    <i class="bi bi-file-earmark-excel"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 mt-6 pb-12">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="text-xs font-black text-slate-400 uppercase mb-4 flex items-center gap-2">
+                    <i class="bi bi-cash-stack text-emerald-500"></i> Valor Total de Erros por Colaborador (R$)
+                </h3>
+                <canvas id="chartValorPessoa" height="150"></canvas>
+            </div>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="text-xs font-black text-slate-400 uppercase mb-4 flex items-center gap-2">
+                    <i class="bi bi-exclamation-octagon text-red-500"></i> Volume de Erros por Colaborador (Qtd)
+                </h3>
+                <canvas id="chartQtdPessoa" height="150"></canvas>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            
+            <div class="lg:col-span-1">
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-slate-200 sticky top-24">
+                    <h3 id="formTitle" class="font-black text-slate-800 mb-6 text-sm uppercase tracking-widest border-b pb-2">Registrar CTe</h3>
+                    <form id="cteForm" class="space-y-4">
+                        <input type="hidden" id="editId">
+                        
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-400 uppercase">Colaborador</label>
+                            <select id="operador" class="w-full p-2 border rounded-lg text-sm bg-slate-50 font-bold outline-none focus:ring-2 focus:ring-blue-500" required>
+                                <option value="">Selecione...</option>
+                                <option>Patricia</option><option>Gabriel</option><option>Vitor</option>
+                                <option>Humberto</option><option>Leonan</option><option>Gustavo</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="numero" placeholder="Nº Origem" class="p-2 border rounded-lg text-sm outline-none" required>
+                            <input type="text" id="numeroSubstituto" placeholder="Nº Substituto" class="p-2 border border-blue-200 rounded-lg text-sm bg-blue-50 font-bold text-blue-700 outline-none">
+                        </div>
+
+                        <input type="text" id="chave" maxlength="44" placeholder="Chave de Acesso (44 dígitos)" class="w-full p-2 border rounded-lg text-sm outline-none" required>
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="date" id="data" class="p-2 border rounded-lg text-sm outline-none w-full" required>
+                            <input type="number" step="0.01" id="valor" placeholder="R$ Valor" class="p-2 border rounded-lg text-sm font-black text-blue-600 w-full" required>
+                        </div>
+
+                        <select id="operacao" class="w-full p-2 border rounded-lg text-sm bg-slate-50 font-semibold">
+                            <option>Bombril</option><option>Citrosuco</option><option>Ambev</option>
+                            <option>Fugini</option><option>Cervejaria Petropolis</option>
+                            <option>Quimica Amparo</option><option>LDC</option>
+                        </select>
+
+                        <select id="motivo" class="w-full p-2 border rounded-lg text-sm bg-slate-50">
+                            <option>Valor Incorreto</option><option>Tomador Incorreto</option>
+                            <option>CFOP Errado</option><option>Outros</option>
+                        </select>
+
+                        <button type="submit" id="btnSalvar" class="w-full bg-slate-900 text-white font-black py-3 rounded-xl hover:bg-black transition shadow-lg text-[10px] uppercase tracking-[0.2em]">Salvar Dados</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="lg:col-span-3">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 border-b text-slate-400 font-black text-[10px] uppercase tracking-tighter">
+                            <tr>
+                                <th class="p-4">Operação</th>
+                                <th class="p-4">CTes (Origem > Sub)</th>
+                                <th class="p-4 text-center">Colaborador</th>
+                                <th class="p-4 text-right">Valor R$</th>
+                                <th class="p-4 text-center">Finalizar</th>
+                                <th class="p-4 text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaCorpo" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let registros = JSON.parse(localStorage.getItem('log_final_v2')) || [];
+        const colaboradores = ["Patricia", "Gabriel", "Vitor", "Humberto", "Leonan", "Gustavo"];
+        let chartV, chartQ;
+
+        document.getElementById('cteForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const dados = {
+                id: id ? parseInt(id) : Date.now(),
+                operador: document.getElementById('operador').value,
+                chave: document.getElementById('chave').value,
+                numero: document.getElementById('numero').value,
+                numeroSubstituto: document.getElementById('numeroSubstituto').value,
+                operacao: document.getElementById('operacao').value,
+                data: document.getElementById('data').value,
+                valor: parseFloat(document.getElementById('valor').value) || 0,
+                motivo: document.getElementById('motivo').value,
+                finalizado: id ? (registros.find(r => r.id == id).finalizado) : false
+            };
+
+            if (id) {
+                const idx = registros.findIndex(r => r.id == id);
+                registros[idx] = dados;
+            } else {
+                registros.push(dados);
+            }
+            salvar();
+        });
+
+        function alternarFinalizado(id) {
+            const idx = registros.findIndex(r => r.id == id);
+            registros[idx].finalizado = !registros[idx].finalizado;
+            salvar();
+        }
+
+        function salvar() {
+            localStorage.setItem('log_final_v2', JSON.stringify(registros));
+            document.getElementById('cteForm').reset();
+            document.getElementById('editId').value = '';
+            renderizar();
+        }
+
+        function editar(id) {
+            const r = registros.find(x => x.id == id);
+            document.getElementById('editId').value = r.id;
+            document.getElementById('operador').value = r.operador;
+            document.getElementById('chave').value = r.chave;
+            document.getElementById('numero').value = r.numero;
+            document.getElementById('numeroSubstituto').value = r.numeroSubstituto || '';
+            document.getElementById('operacao').value = r.operacao;
+            document.getElementById('data').value = r.data;
+            document.getElementById('valor').value = r.valor;
+            document.getElementById('motivo').value = r.motivo;
+            document.getElementById('btnSalvar').innerText = 'ATUALIZAR';
+        }
+
+        function renderizar() {
+            const corpo = document.getElementById('tabelaCorpo');
+            const fOp = document.getElementById('filtroOpPrincipal').value;
+            const fSt = document.getElementById('filtroStatusPrincipal').value;
+            const dI = document.getElementById('filtroDataInicio').value;
+            const dF = document.getElementById('filtroDataFim').value;
+
+            corpo.innerHTML = '';
+            let valPorPessoa = {};
+            let qtdPorPessoa = {};
+            colaboradores.forEach(c => { valPorPessoa[c] = 0; qtdPorPessoa[c] = 0; });
+
+            const filtrados = registros.filter(r => {
+                const matchOp = (fOp === 'Todos' || r.operacao === fOp);
+                const matchSt = (fSt === 'Todos' || (fSt === 'Finalizado' ? r.finalizado : !r.finalizado));
+                const matchDt = (!dI || r.data >= dI) && (!dF || r.data <= dF);
+                return matchOp && matchSt && matchDt;
+            });
+
+            filtrados.forEach(r => {
+                // Soma dados para os gráficos (apenas dos filtrados)
+                if(valPorPessoa.hasOwnProperty(r.operador)) {
+                    valPorPessoa[r.operador] += r.valor;
+                    qtdPorPessoa[r.operador] += 1;
+                }
+
+                corpo.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition ${r.finalizado ? 'opacity-50' : ''}">
+                        <td class="p-4 border-l-4 ${r.finalizado ? 'border-emerald-500' : 'border-amber-400'}">
+                            <div class="font-black text-slate-800 uppercase text-[11px]">${r.operacao}</div>
+                            <div class="text-[10px] text-slate-400 font-bold">${r.data.split('-').reverse().join('/')}</div>
+                        </td>
+                        <td class="p-4">
+                            <div class="flex items-center gap-2">
+                                <span class="text-red-500 font-bold italic">#${r.numero}</span>
+                                <i class="bi bi-arrow-right text-slate-300"></i>
+                                <span class="text-blue-600 font-black">${r.numeroSubstituto || '---'}</span>
+                            </div>
+                        </td>
+                        <td class="p-4 text-center font-bold text-indigo-600">${r.operador}</td>
+                        <td class="p-4 text-right font-black text-slate-900">R$ ${r.valor.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="alternarFinalizado(${r.id})" class="p-2 rounded-full transition ${r.finalizado ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-300 hover:text-emerald-500'}">
+                                <i class="bi bi-check-circle-fill text-lg"></i>
+                            </button>
+                        </td>
+                        <td class="p-4 text-center space-x-2">
+                            <button onclick="editar(${r.id})" class="text-blue-400 hover:text-blue-600"><i class="bi bi-pencil-square"></i></button>
+                            <button onclick="excluir(${r.id})" class="text-slate-300 hover:text-red-500"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            atualizarGraficos(valPorPessoa, qtdPorPessoa);
+        }
+
+        function atualizarGraficos(valores, quantidades) {
+            const ctxV = document.getElementById('chartValorPessoa').getContext('2d');
+            const ctxQ = document.getElementById('chartQtdPessoa').getContext('2d');
+
+            if(chartV) chartV.destroy();
+            if(chartQ) chartQ.destroy();
+
+            chartV = new Chart(ctxV, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(valores),
+                    datasets: [{ label: 'R$ Total', data: Object.values(valores), backgroundColor: '#3b82f6', borderRadius: 8 }]
+                },
+                options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+
+            chartQ = new Chart(ctxQ, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(quantidades),
+                    datasets: [{ data: Object.values(quantidades), backgroundColor: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'] }]
+                },
+                options: { plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 10 } } } } }
+            });
+        }
+
+        function exportarExcel() {
+            const ws = XLSX.utils.json_to_sheet(registros);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Dados");
+            XLSX.writeFile(wb, "Logistica_Performance.xlsx");
+        }
+
+        function excluir(id) {
+            if(confirm("Excluir?")) {
+                registros = registros.filter(r => r.id !== id);
+                salvar();
+            }
+        }
+
+        renderizar();
+    </script>
+</body>
+</html>
